@@ -1,8 +1,9 @@
 # voyage — Protocol Contract
 
 Status: **implemented** — `providers/voyage.py`, embeddings and reranker.
-Last verified: 2026-10-12 — against live Voyage documentation (sources below). Not yet
-verified against live traffic; flagged in the watchlist.
+Last verified: 2026-12-07 — against live Voyage documentation (sources below): every
+assertion in this file re-read and unchanged. Not yet verified against live traffic;
+flagged in the watchlist.
 
 ## Upstream sources
 - https://docs.voyageai.com/reference/embeddings-api

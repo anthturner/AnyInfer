@@ -2,8 +2,9 @@
 
 Status: **implemented** — `providers/cohere.py`: the native v2 Chat API, plus v2 embed
 and v2 rerank.
-Last verified: chat 2026-08-07; embeddings and rerank 2026-08-12 — against live Cohere
-documentation (sources below).
+Last verified: 2026-12-07 — chat, streaming, embed, rerank, and model discovery against
+live Cohere documentation (sources below). The pricing page and docs/command-a-plus were
+read; the former adds a search-unit definition, the latter records no wire detail.
 
 ## Upstream sources
 - https://docs.cohere.com/reference/chat
@@ -31,7 +32,7 @@ own thinking channel, and usage that separates billed units from processed token
 - `POST https://api.cohere.com/v2/chat` — generation, streaming and unary
 - `GET https://api.cohere.com/v1/models` — discovery, cursor-paginated via `page_token`;
   reports `context_length`, `features`, and each model's compatible `endpoints`
-  (verified 2026-08-12: `chat`/`generate`/`embed`/`rerank`/`classify`/`summarize`/`rate`),
+  (verified 2026-12-07: `chat`/`generate`/`embed`/`rerank`/`classify`/`summarize`/`rate`),
   which the adapter maps onto operations with `discovered` provenance
 
 ### Auth
@@ -80,7 +81,9 @@ own thinking channel, and usage that separates billed units from processed token
 ### Streaming
 SSE with **typed event objects**, not delta chunks: `message-start`, `content-start`,
 `content-delta`, `content-end`, `tool-plan-delta`, `tool-call-start`, `tool-call-delta`,
-`tool-call-end`, `citation-start`, `citation-end`, `message-end`.
+`tool-call-end`, `citation-start`, `citation-end`, `message-end`; the stream reference (2026-12-07) also
+lists a twelfth, **`debug`**, which this snapshot did not record — unknown event types
+must be ignored, not fail the stream.
 
 **Usage and the finish reason arrive only in `message-end`.**
 
@@ -104,7 +107,9 @@ SSE with **typed event objects**, not delta chunks: `message-start`, `content-st
 - Embedding models and dimensions (docs/models, verified 2026-08-12): `embed-v4.0`
   (1536 default; 256/512/1024/1536; 128k context), `embed-english-v3.0` (1024, 512),
   `embed-english-light-v3.0` (384, 512), `embed-multilingual-v3.0` (1024, 512),
-  `embed-multilingual-light-v3.0` (384, 512).
+  `embed-multilingual-light-v3.0` (384, 512). **2026-12-07:** docs/models now also lists
+  `embed-v5.0-pro` and `embed-v5.0-fast` (128k context; output dimensions
+  256/512/768/1024/1536/**2048**, default 2048). Not yet in the adapter's static tables.
 
 ### Embeddings response fields (`POST /v2/embed`, verified 2026-08-12)
 - `id`, `embeddings` (an **object keyed by embedding type** — the adapter reads
@@ -131,7 +136,10 @@ SSE with **typed event objects**, not delta chunks: `message-start`, `content-st
   request" — a documented recommendation, not an enforced cap; it is what
   `RerankCapabilities.max_documents` declares.
 - Rerank models (docs/models, verified 2026-08-12): `rerank-v4.0-pro`, `rerank-v4.0-fast`
-  (32k context), `rerank-v3.5`, `rerank-english-v3.0`, `rerank-multilingual-v3.0` (4k).
+  (32k context), `rerank-v3.5`, `rerank-english-v3.0`, `rerank-multilingual-v3.0` (4k). **2026-12-07:** `rerank-v5.0-pro`
+  and `rerank-v5.0-fast` (32k) are now listed, and the rerank reference adds an optional
+  `relevant_spans` request object (`mode`, `threshold`, `max_spans`; v5+ only) with
+  per-result `relevant_spans[]` — unmodelled.
 
 ### Rerank response fields (`POST /v2/rerank`, verified 2026-08-12)
 - `results[]` with `index` (**positional within the submitted `documents` array** — the
@@ -146,14 +154,23 @@ SSE with **typed event objects**, not delta chunks: `message-start`, `content-st
 - **Cross-batch comparability: not documented.** Nothing states that scores from
   separately submitted document batches share a scale, so `rerank_cross_batch` keeps its
   refuse-by-default for this provider.
-- **Unverified:** the exact search-unit definition (the pricing docs say rerank "priced
-  based on the quantity of searches" without defining documents-per-unit); the error-body
+- **Search unit (2026-12-07):** cohere.com/pricing now defines a rerank search as one
+  query with up to 100 documents, with documents over 500 tokens (query included) split
+  into chunks that each count as a document. docs/how-does-cohere-pricing-work still gives
+  no definition. Search units stay un-encoded in `Usage`.
+- **Unverified:** the error-body
   shape for `/v2/rerank` specifically (assumed platform `{message, id}`).
 
 ### Streaming
 Embeddings and rerank responses are not streamed.
 
 ## Watchlist
+- **Compatibility API (2026-12-07):** `/compatibility/v1` now lists chat completions,
+  embeddings (`input`, `model`, `encoding_format`; no `dimensions`), and audio
+  transcriptions; chat `reasoning_effort` accepts only `none`/`high`. The page's examples
+  mix `api.cohere.ai` and `api.cohere.com` hosts. Not used by this adapter.
+- Embed responses and chat usage also carry `cached_tokens` (`meta.cached_tokens` for
+  embed/rerank); embed `inputs` (mixed text/image) is capped at 96 like `texts`.
 - **Citations and `documents[]`** — the grounded-RAG surface (`citation_options` with
   modes ENABLED/DISABLED/FAST/ACCURATE/OFF) is reachable through `provider_options` but
   not normalized; citations are not currently surfaced on results.
