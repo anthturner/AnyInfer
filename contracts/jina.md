@@ -1,10 +1,10 @@
 # jina — Protocol Contract
 
 Status: **implemented** — `providers/jina.py`, embeddings and reranker.
-Last verified: 2026-10-12 — against Jina's product documentation and its own model
-publications (sources below); the interactive API reference (`api.jina.ai/redoc`) is
-still JS-only and unfetchable headlessly — reconfirmed 2026-10-12, a ~4KB `<div
-id="app">` shell with no inline schema. Not yet verified against live traffic.
+Last verified: 2026-12-07 — against Jina's product documentation and its own model
+publications (sources below); the interactive API reference (`api.jina.ai/redoc`) was
+not re-fetched this run (last found JS-only and unfetchable headlessly on 2026-10-12).
+Not yet verified against live traffic.
 
 ## Upstream sources
 - https://jina.ai/embeddings/ (request shape, task vocabulary, models)
@@ -78,8 +78,11 @@ id="app">` shell with no inline schema. Not yet verified against live traffic.
 Embeddings and rerank responses are not streamed.
 
 ### Published static model capabilities (verified 2026-10-15)
-- `jina-embeddings-v5-text-small` and `jina-embeddings-v5-omni-small`: 1,024
-  dimensions; Matryoshka choices 32/64/128/256/512/1,024; 32,768-token text input.
+- `jina-embeddings-v5-text-small`: 1,024 dimensions; Matryoshka range 32–1,024 (the
+  text announcement states only the range); 32,768-token text input.
+- `jina-embeddings-v5-omni-small`: 1,024 dimensions; Matryoshka choices
+  32/64/128/256/512/**768**/1,024 (the omni announcement's spec table, verified
+  2026-12-07 — an earlier revision of this file omitted 768); 32,768-token text input.
 - `jina-embeddings-v5-text-nano` and `jina-embeddings-v5-omni-nano`: 768 dimensions;
   Matryoshka choices 32/64/128/256/512/768; 8,192-token text input.
 - `jina-reranker-v3.5`: native `top_n`; a 131,072-token shared window for the query
@@ -90,6 +93,19 @@ The omni models accept multimodal inputs upstream, but AnyInfer's embedding requ
 text-only. They are listed here only for their verified text-compatible operation.
 
 ## Watchlist
+- **v5 task vocabulary (2026-12-07):** the v5 announcement lists its four LoRA adapters as
+  `retrieval`, `text-matching`, `classification`, `clustering`, while the embeddings page
+  lists the wire values `retrieval.query`, `retrieval.passage`, `text-matching`,
+  `classification`, `separation` (v5/v4/v3). The v5 announcement's own API example sends
+  `retrieval.query`. Whether v5 accepts `clustering` on the wire, or still wants
+  `separation`, is not documented — the mapping above is unchanged pending live traffic.
+- The embeddings page does not list `dimensions` among its request fields, but the v5
+  announcements' API examples send it; the adapter's use is corroborated by those.
+- The v5-omni announcement's API example sends a top-level `images` array, while the
+  embeddings page describes typed objects inside `input`. Unmodelled (text-only adapter).
+- `jina-reranker-v3` (HF model card): "processes up to 64 documents simultaneously" and
+  "Prefer `jina-reranker-v3.5` for new projects"; the reranker page still states no hard
+  document limit, so no `max_documents` is declared. Watch for a hard limit.
 - **Not yet live-verified** — first live lane confirms the embeddings response shape,
   error bodies, and usage fields.
 - The clustering→`separation` mapping, should Jina document its tasks more precisely.
