@@ -2,8 +2,11 @@
 
 Status: **implemented** — `providers/cohere.py`: the native v2 Chat API, plus v2 embed
 and v2 rerank.
-Last verified: chat 2026-08-07; embeddings and rerank 2026-08-12 — against live Cohere
-documentation (sources below).
+Last verified: 2026-12-14 — chat request/response and error shapes, streaming event list,
+embed, rerank, list-models, models, reasoning and compatibility pages. Not re-read that day:
+`reference/chat-stream`, `docs/command-a-plus`, both pricing pages, and the last ~14K
+characters of `reference/chat` — those assertions still carry their earlier dates
+(chat 2026-08-07).
 
 ## Upstream sources
 - https://docs.cohere.com/reference/chat
@@ -154,6 +157,19 @@ SSE with **typed event objects**, not delta chunks: `message-start`, `content-st
 Embeddings and rerank responses are not streamed.
 
 ## Watchlist
+- 2026-12-14 NEW-CAPABILITY: `docs/models` lists `embed-v5.0-pro`/`embed-v5.0-fast`
+  (128k context; dimensions 256/512/768/1024/1536/2048, default 2048) and
+  `rerank-v5.0-pro`/`rerank-v5.0-fast` (32k), none in the catalog above. `/v2/rerank` gained
+  `relevant_spans` (Rerank v5+ only); `/v2/embed` gained `inputs` (mixed text/image) and
+  `cached_tokens`; billed units now include `input_tokens` for rerank. Chat `stop_sequences`
+  is documented as up to 5; `command-a-plus-05-2026` is a listed chat model.
+- 2026-12-14: `input_type` is documented "required for embedding models v3 and higher" —
+  still consistent with refusing locally when no intent is given.
+- 2026-12-14: the `stream` field is marked required but described as defaulting to
+  `false` — an upstream doc inconsistency; the adapter keeps sending it explicitly.
+- 2026-12-14: the streaming docs page does not say where usage/finish reason appear, so
+  "only in `message-end`" is unconfirmed this run.
+- 2026-12-14: the compatibility API supports `reasoning_effort` of `none`/`high` only.
 - **Citations and `documents[]`** — the grounded-RAG surface (`citation_options` with
   modes ENABLED/DISABLED/FAST/ACCURATE/OFF) is reachable through `provider_options` but
   not normalized; citations are not currently surfaced on results.
