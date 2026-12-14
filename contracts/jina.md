@@ -1,10 +1,11 @@
 # jina — Protocol Contract
 
 Status: **implemented** — `providers/jina.py`, embeddings and reranker.
-Last verified: 2026-10-12 — against Jina's product documentation and its own model
-publications (sources below); the interactive API reference (`api.jina.ai/redoc`) is
-still JS-only and unfetchable headlessly — reconfirmed 2026-10-12, a ~4KB `<div
-id="app">` shell with no inline schema. Not yet verified against live traffic.
+Last verified: 2026-12-14 — against Jina's product documentation and its own model
+publications (all five sources below, re-read 2026-12-14). The interactive API reference
+(`api.jina.ai/redoc`) is JS-only and unfetchable headlessly — last confirmed 2026-10-12
+(a ~4KB `<div id="app">` shell), not re-fetched 2026-12-14. Not yet verified against
+live traffic.
 
 ## Upstream sources
 - https://jina.ai/embeddings/ (request shape, task vocabulary, models)
@@ -79,7 +80,9 @@ Embeddings and rerank responses are not streamed.
 
 ### Published static model capabilities (verified 2026-10-15)
 - `jina-embeddings-v5-text-small` and `jina-embeddings-v5-omni-small`: 1,024
-  dimensions; Matryoshka choices 32/64/128/256/512/1,024; 32,768-token text input.
+  dimensions; Matryoshka choices 32/64/128/256/512/768/1,024 (768 listed by the v5-omni
+  page, re-read 2026-12-14; the v5-text page states the range 32 to 1,024 only);
+  32,768-token text input.
 - `jina-embeddings-v5-text-nano` and `jina-embeddings-v5-omni-nano`: 768 dimensions;
   Matryoshka choices 32/64/128/256/512/768; 8,192-token text input.
 - `jina-reranker-v3.5`: native `top_n`; a 131,072-token shared window for the query
@@ -90,6 +93,14 @@ The omni models accept multimodal inputs upstream, but AnyInfer's embedding requ
 text-only. They are listed here only for their verified text-compatible operation.
 
 ## Watchlist
+- 2026-12-14: the embeddings page names the output-format option inconsistently
+  (`embedding_type`, `encoding_format`, `output_dtype`, `embedding_types` all appear);
+  the exact wire name is unconfirmed without the JS-only reference. The adapter does not
+  send it.
+- 2026-12-14: the reranker page names `jina-reranker-v3.5` as the current text flagship,
+  and the `jina-reranker-v3` model card says it "processes up to 64 documents
+  simultaneously within 131K token context" — a listwise window, not a request cap; the
+  page still states no hard document limit. Watch it.
 - **Not yet live-verified** — first live lane confirms the embeddings response shape,
   error bodies, and usage fields.
 - The clustering→`separation` mapping, should Jina document its tasks more precisely.
