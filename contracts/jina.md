@@ -1,10 +1,11 @@
 # jina — Protocol Contract
 
 Status: **implemented** — `providers/jina.py`, embeddings and reranker.
-Last verified: 2026-10-12 — against Jina's product documentation and its own model
-publications (sources below); the interactive API reference (`api.jina.ai/redoc`) is
-still JS-only and unfetchable headlessly — reconfirmed 2026-10-12, a ~4KB `<div
-id="app">` shell with no inline schema. Not yet verified against live traffic.
+Last verified: 2026-12-21 — against Jina's product documentation and its own model
+publications (sources below). The interactive API reference (`api.jina.ai/redoc`) was
+not re-fetched this run; last known JS-only and unfetchable headlessly (2026-10-12). The
+product pages do not document response bodies, usage fields, `truncate`, or error
+bodies, so those assertions stay unverified. Not yet verified against live traffic.
 
 ## Upstream sources
 - https://jina.ai/embeddings/ (request shape, task vocabulary, models)
@@ -78,18 +79,38 @@ id="app">` shell with no inline schema. Not yet verified against live traffic.
 Embeddings and rerank responses are not streamed.
 
 ### Published static model capabilities (verified 2026-10-15)
-- `jina-embeddings-v5-text-small` and `jina-embeddings-v5-omni-small`: 1,024
-  dimensions; Matryoshka choices 32/64/128/256/512/1,024; 32,768-token text input.
+- `jina-embeddings-v5-text-small`: 1,024 dimensions; Matryoshka range 32 to 1,024 (the
+  v5-text post gives only the bounds); 32,768-token text input.
+- `jina-embeddings-v5-omni-small`: 1,024 dimensions; Matryoshka choices
+  32/64/128/256/512/768/1,024 (corrected 2026-12-21 — 768 was missing; source: the v5-omni
+  post); 32,768-token text input.
 - `jina-embeddings-v5-text-nano` and `jina-embeddings-v5-omni-nano`: 768 dimensions;
   Matryoshka choices 32/64/128/256/512/768; 8,192-token text input.
 - `jina-reranker-v3.5`: native `top_n`; a 131,072-token shared window for the query
   and all documents, with automatic truncation. That is not a per-document ceiling, so
   `max_tokens_per_document` remains unset.
 
+`jina-embeddings-v5.1-omni-small` (32K context, 1,024 dimensions, Matryoshka 32–1,024)
+and `jina-embeddings-v5.1-omni-nano` (8K, 768, Matryoshka 32–768) are listed on
+https://jina.ai/embeddings/ (read 2026-12-21) and are not yet in the catalog.
+
 The omni models accept multimodal inputs upstream, but AnyInfer's embedding request is
 text-only. They are listed here only for their verified text-compatible operation.
 
 ## Watchlist
+- **Task vocabulary for v5 (open, 2026-12-21).** The embeddings page and the v5-text post
+  list the tasks as retrieval / text-matching / **clustering** / classification, while
+  this snapshot maps clustering→`separation` (the v3/v4 spelling). Whether v5 models accept
+  `separation`, `clustering`, or both is not documented in the pages read. Needs a live
+  call or the API reference before any adapter change.
+- **Rerank document ceiling:** the "no hard limit on documents" statement this snapshot
+  cites to https://jina.ai/reranker/ was **not found** there on 2026-12-21; the HF card
+  for `jina-reranker-v3` says it "processes up to 64 documents simultaneously within 131K
+  token context". Treated as unverified, not as a limit.
+- `POST https://api.jina.ai/v1/multi-vector` (late-interaction token embeddings) is
+  listed on the embeddings page — unmodelled.
+- `jina-reranker-v3.5` is documented as a drop-in replacement for `jina-reranker-v3`
+  (512-dim output, 131K window); `jina-reranker-m0` is 10K, multimodal.
 - **Not yet live-verified** — first live lane confirms the embeddings response shape,
   error bodies, and usage fields.
 - The clustering→`separation` mapping, should Jina document its tasks more precisely.
