@@ -1,7 +1,8 @@
 # voyage — Protocol Contract
 
 Status: **implemented** — `providers/voyage.py`, embeddings and reranker.
-Last verified: 2026-10-12 — against live Voyage documentation (sources below). Not yet
+Last verified: 2026-12-28 — against live Voyage documentation (sources below), both
+reference pages fetched 2026-12-28 and compared field by field; no assertion moved. Not yet
 verified against live traffic; flagged in the watchlist.
 
 ## Upstream sources
@@ -51,7 +52,10 @@ counterpart to TEI's retrieval-only shape.
   rather than trusting arrival order; out-of-range or duplicate indexes are rejected.
 - Usage reports **only** `total_tokens` — mapped to `Usage.total_tokens`, with
   `input_tokens` left unknown rather than assumed equal.
-- **Unverified:** per-model default dimensions (not stated) — `dimensions` stays `None`.
+- **Unverified:** per-model default dimensions — `dimensions` stays `None`. (2026-12-28:
+  the reference now states `output_dimension` options 2048/1024/512/256 with default 1024
+  for voyage-4-large/4/4-lite/3-large/3.5/3.5-lite/code-3, and a single fixed dimension for
+  other models. A candidate for a static capability entry; not applied here.)
 
 ### Rerank request fields (verified 2026-08-12)
 - `model` (required), `query` (required), `documents` (required, list of strings —
